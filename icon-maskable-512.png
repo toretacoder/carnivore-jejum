@@ -1,0 +1,1395 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0a0606" />
+<title>Carnívoro · Jejum</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+
+<!-- Apple PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Carnívoro" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+
+<style>
+  :root{
+    --bg:        #0a0606;
+    --bg-2:      #120a0a;
+    --bg-3:      #1a0e0e;
+    --card:      #18100f;
+    --card-2:    #221413;
+    --line:      #2a1716;
+    --text:      #f3e7df;
+    --muted:     #a08b82;
+    --dim:       #6b5853;
+    --blood:     #b51a1a;
+    --blood-2:   #e02a1f;
+    --ember:     #ff7a1a;
+    --gold:      #f0a32a;
+    --ok:        #4caf6a;
+    --shadow:    0 10px 30px rgba(0,0,0,.55);
+    --r:         18px;
+    --r-sm:      12px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #2b0d0c 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 100%, #1a0808 0%, transparent 60%),
+      var(--bg);
+    min-height:100dvh;
+  }
+  button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select{font-family:inherit}
+
+  .frame{
+    max-width:430px;margin:0 auto;min-height:100dvh;
+    padding: max(env(safe-area-inset-top), 12px) 0 calc(96px + env(safe-area-inset-bottom)) 0;
+    position:relative;
+  }
+
+  /* top bar */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 20px 18px;
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-logo{
+    width:34px;height:34px;border-radius:10px;
+    background: radial-gradient(circle at 30% 30%, #ff5a2a, #b51a1a 70%, #5a0a08 100%);
+    box-shadow: inset 0 0 12px rgba(0,0,0,.5), 0 6px 16px rgba(229,42,31,.35);
+    display:grid;place-items:center;font-weight:900;color:#fff;font-size:18px;
+    letter-spacing:.5px;
+  }
+  .brand-title{font-weight:800;letter-spacing:.6px;font-size:15px;text-transform:uppercase}
+  .brand-title small{display:block;font-weight:500;color:var(--muted);font-size:10px;letter-spacing:2px}
+  .top-actions{display:flex;gap:8px}
+  .top-action{
+    width:38px;height:38px;border-radius:50%;
+    background:var(--card);border:1px solid var(--line);
+    display:grid;place-items:center;color:var(--muted);
+    position:relative;
+  }
+  .top-action.has-badge::after{
+    content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;
+    background:var(--blood-2);box-shadow:0 0 6px var(--blood-2);
+  }
+  .top-action.notif-on{color:var(--gold)}
+
+  /* views */
+  .views{padding:0 18px}
+  .view{display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ===== Timer view ===== */
+  .timer-wrap{
+    background:linear-gradient(180deg,#1a0d0c 0%, #120808 100%);
+    border:1px solid var(--line);
+    border-radius:24px;
+    padding:22px 18px 18px;
+    box-shadow:var(--shadow);
+    position:relative;overflow:hidden;
+  }
+  .timer-wrap::before{
+    content:"";position:absolute;inset:-1px;border-radius:24px;
+    background:linear-gradient(180deg, rgba(229,42,31,.25), transparent 40%);
+    pointer-events:none;
+  }
+  .stage-pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background: rgba(229,42,31,.12);color:#ffb3a0;
+    border:1px solid rgba(229,42,31,.35);
+    padding:6px 12px;border-radius:999px;font-size:11px;font-weight:700;
+    letter-spacing:1.2px;text-transform:uppercase;
+  }
+  .stage-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--blood-2);box-shadow:0 0 10px var(--blood-2)}
+  .stage-pill.idle{background:rgba(160,139,130,.12);color:var(--muted);border-color:rgba(160,139,130,.25)}
+  .stage-pill.idle .dot{background:var(--muted);box-shadow:none}
+
+  .ring-wrap{
+    position:relative;display:grid;place-items:center;margin:14px auto 6px;
+    width:280px;height:280px;
+  }
+  .ring{width:280px;height:280px;transform:rotate(-90deg)}
+  .ring .track{fill:none;stroke:#241211;stroke-width:14}
+  .ring .progress{
+    fill:none;stroke:url(#emberGrad);stroke-width:14;stroke-linecap:round;
+    transition:stroke-dashoffset .6s ease;
+    filter: drop-shadow(0 0 8px rgba(255,122,26,.45));
+  }
+  .ring-inner{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px}
+  .time-big{font-size:54px;font-weight:800;letter-spacing:1px;line-height:1;font-variant-numeric:tabular-nums}
+  .time-sub{margin-top:6px;color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  .stage-name{margin-top:10px;font-size:14px;font-weight:700;color:var(--gold)}
+
+  .start-meta{display:flex;justify-content:space-between;gap:10px;margin-top:14px;color:var(--muted);font-size:12px}
+  .start-meta b{color:var(--text);font-weight:600;display:block;font-size:13px}
+
+  .controls{display:flex;gap:10px;margin-top:16px}
+  .btn{
+    flex:1;padding:14px 16px;border-radius:14px;font-weight:700;letter-spacing:.5px;
+    border:1px solid var(--line);background:var(--card-2);color:var(--text);
+    display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;
+    transition:transform .08s ease, background .2s ease;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.primary{
+    background:linear-gradient(180deg,#e02a1f 0%, #9b1212 100%);
+    border-color:#7a0f0f;color:#fff;
+    box-shadow:0 8px 22px rgba(229,42,31,.35), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .btn.ghost{background:transparent}
+  .btn.danger{
+    background:linear-gradient(180deg,#2a0e0e 0%, #1a0808 100%);
+    color:#ffb3a0;border-color:rgba(229,42,31,.35);
+  }
+  .btn .icon{width:18px;height:18px;display:inline-block}
+
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin:22px 4px 10px}
+  .section-title h3{margin:0;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .section-title .link{color:var(--ember);font-size:12px;font-weight:700}
+
+  /* protocol cards grid */
+  .proto-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .proto-card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px;text-align:left;cursor:pointer;
+    position:relative;overflow:hidden;
+    transition:transform .1s ease, border-color .2s ease;
+  }
+  .proto-card:active{transform:scale(.98)}
+  .proto-card::before{
+    content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;
+    background:linear-gradient(180deg, rgba(229,42,31,.08), transparent 60%);
+  }
+  .proto-card .pic{display:flex;align-items:center;justify-content:space-between}
+  .proto-card .ic{font-size:28px;line-height:1}
+  .proto-card .diff{
+    font-size:9px;letter-spacing:1px;text-transform:uppercase;font-weight:800;
+    padding:3px 7px;border-radius:999px;
+    background:rgba(160,139,130,.12);color:var(--muted);border:1px solid rgba(160,139,130,.2);
+  }
+  .proto-card.adv .diff{background:rgba(229,42,31,.15);color:#ffb3a0;border-color:rgba(229,42,31,.35)}
+  .proto-card.med .diff{background:rgba(240,163,42,.12);color:var(--gold);border-color:rgba(240,163,42,.3)}
+  .proto-card .name{font-size:22px;font-weight:800;margin-top:8px;letter-spacing:.5px}
+  .proto-card .sub{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:.5px;text-transform:uppercase;font-weight:700}
+  .proto-card .tag{font-size:11px;color:#d8c8c0;margin-top:8px;line-height:1.4}
+
+  .proto-card.custom{
+    background:linear-gradient(180deg,#1f0c0b,#160707);
+    border-color:rgba(229,42,31,.3);
+  }
+  .proto-card.custom .ic{color:var(--ember)}
+
+  /* stages list */
+  .stages{display:flex;flex-direction:column;gap:8px}
+  .stage{
+    display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;
+  }
+  .stage .num{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:#221413;color:var(--muted);font-weight:800;font-size:16px;
+    border:1px solid var(--line);
+  }
+  .stage.active{
+    background:linear-gradient(180deg, rgba(229,42,31,.12), rgba(229,42,31,.04));
+    border-color:rgba(229,42,31,.45);
+  }
+  .stage.active .num{background:linear-gradient(180deg,#e02a1f,#9b1212);color:#fff;border-color:#7a0f0f}
+  .stage.done .num{background:#1d2a1f;color:#7bd49a;border-color:#28442e}
+  .stage h4{margin:0;font-size:14px;font-weight:700}
+  .stage p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .stage .hours{font-size:11px;color:var(--dim);font-weight:700;letter-spacing:1px;text-align:right;white-space:nowrap}
+
+  /* ===== Histórico ===== */
+  .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .stat-card .lbl{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .stat-card .val{font-size:26px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat-card .sub{font-size:11px;color:var(--dim);margin-top:2px}
+  .stat-card.accent{background:linear-gradient(180deg,#1f0c0b,#160707);border-color:rgba(229,42,31,.3)}
+  .stat-card.accent .val{color:var(--ember)}
+
+  .history-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .history-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:6px}
+  .history-item .date{font-size:12px;color:var(--muted)}
+  .history-item .dur{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+  .history-item .reached{font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:1px;text-align:right}
+  .history-item .bar{grid-column:1/-1;height:6px;border-radius:6px;background:#241211;overflow:hidden;margin-top:4px}
+  .history-item .bar > div{height:100%;background:linear-gradient(90deg, #b51a1a, #ff7a1a, #f0a32a)}
+
+  .empty{text-align:center;color:var(--muted);font-size:13px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:24px}
+
+  /* ===== Guia ===== */
+  .guide-intro{background:linear-gradient(180deg, #1f0c0b, #160707);border:1px solid rgba(229,42,31,.3);padding:16px;border-radius:18px}
+  .guide-intro h2{margin:0;font-size:18px}
+  .guide-intro p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+
+  .guide-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .guide-card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .guide-head{display:flex;align-items:center;gap:12px;padding:14px;background:var(--card)}
+  .guide-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#2a1413;color:var(--ember);font-size:20px;flex-shrink:0;border:1px solid var(--line)}
+  .guide-head h4{margin:0;font-size:14px;font-weight:700}
+  .guide-head p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .guide-toggle{margin-left:auto;color:var(--muted);transition:transform .25s ease;flex-shrink:0}
+  .guide-card.open .guide-toggle{transform:rotate(180deg)}
+  .guide-body{max-height:0;overflow:hidden;transition:max-height .35s ease;padding:0 14px}
+  .guide-card.open .guide-body{max-height:800px;padding:0 14px 14px}
+  .guide-body p{margin:0 0 8px;font-size:13px;line-height:1.6;color:#d8c8c0}
+  .guide-body ul{margin:0 0 8px 16px;padding:0;font-size:13px;line-height:1.6;color:#d8c8c0}
+  .guide-body li{margin-bottom:4px}
+  .guide-body .tag{display:inline-block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;background:rgba(240,163,42,.12);color:var(--gold);border:1px solid rgba(240,163,42,.3);padding:3px 8px;border-radius:6px;margin:0 4px 6px 0;font-weight:700}
+
+  /* ===== Bottom nav ===== */
+  .navbar{position:fixed;bottom:0;left:0;right:0;padding:10px max(env(safe-area-inset-left),12px) calc(10px + env(safe-area-inset-bottom)) max(env(safe-area-inset-right),12px);display:flex;justify-content:center;pointer-events:none;z-index:50}
+  .navbar-inner{pointer-events:auto;width:100%;max-width:406px;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(15,8,8,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:8px}
+  .nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:12px;color:var(--muted);font-weight:700;font-size:11px;letter-spacing:.6px}
+  .nav-btn .ic{width:22px;height:22px}
+  .nav-btn.active{background:linear-gradient(180deg, rgba(229,42,31,.18), rgba(229,42,31,.06));color:#ffd3c2}
+  .nav-btn.active .ic{filter:drop-shadow(0 0 6px rgba(255,122,26,.6))}
+
+  /* ===== Modal ===== */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:0;backdrop-filter:blur(4px)}
+  .modal-back.open{display:flex;animation:fade .2s ease}
+  .modal{width:100%;max-width:430px;background:var(--bg-2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));animation:slideUp .28s ease;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  @keyframes slideUp{from{transform:translateY(20px);opacity:.6}to{transform:none;opacity:1}}
+  .modal h3{margin:0 0 12px;font-size:17px}
+  .modal label{display:block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:10px 0 6px;font-weight:700}
+  .modal input[type="datetime-local"],.modal input[type="number"]{width:100%;padding:14px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:15px;color-scheme:dark}
+  .modal .modal-actions{display:flex;gap:10px;margin-top:18px}
+  .quick-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .quick-options button{background:var(--card);border:1px solid var(--line);color:var(--text);padding:10px 6px;border-radius:10px;font-size:12px;font-weight:700}
+  .quick-options button.active{background:linear-gradient(180deg,#e02a1f,#9b1212);border-color:#7a0f0f;color:#fff}
+
+  /* protocol detail (inside modal) */
+  .pd-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .pd-icon{width:54px;height:54px;border-radius:14px;background:#2a1413;display:grid;place-items:center;font-size:30px;border:1px solid var(--line)}
+  .pd-name{font-size:24px;font-weight:800;line-height:1}
+  .pd-sub{font-size:12px;color:var(--muted);margin-top:4px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+  .pd-hours{margin-left:auto;text-align:right;font-size:13px;color:var(--gold);font-weight:800;letter-spacing:1px}
+  .pd-tagline{font-size:14px;color:#d8c8c0;line-height:1.5;margin:10px 0 16px}
+  .pd-section{margin-top:14px}
+  .pd-section h4{margin:0 0 8px;font-size:12px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;font-weight:700}
+  .pd-section p{margin:0;font-size:13px;line-height:1.6;color:#d8c8c0}
+  .pd-section ul{margin:0;padding:0 0 0 18px;font-size:13px;line-height:1.6;color:#d8c8c0}
+  .pd-section li{margin-bottom:4px}
+
+  /* notif banner */
+  .notif-banner{
+    margin:12px 0 0;background:linear-gradient(180deg, rgba(240,163,42,.1), rgba(240,163,42,.02));
+    border:1px solid rgba(240,163,42,.3);border-radius:14px;padding:12px 14px;
+    display:flex;align-items:center;gap:10px;font-size:12px;color:#f3d9a8;
+  }
+  .notif-banner .b-act{margin-left:auto;color:var(--gold);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+
+  /* small util */
+  .row{display:flex;gap:10px;align-items:center}
+  .grow{flex:1}
+  .muted{color:var(--muted)}
+  hr.sep{border:0;height:1px;background:var(--line);margin:18px 0}
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">C</div>
+      <div>
+        <div class="brand-title">Carnívoro<small>JEJUM &middot; DETOX</small></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="top-action" id="btnNotif" aria-label="Notificações" title="Ativar notificações">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+      </button>
+      <button class="top-action" id="btnGuiaTop" aria-label="Guia">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12" y2="16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="views">
+
+    <!-- ====== TIMER ====== -->
+    <section class="view active" id="view-timer">
+      <div class="timer-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="stage-pill idle" id="stagePill"><span class="dot"></span><span id="stagePillText">Sem jejum ativo</span></span>
+          <span class="muted" style="font-size:11px;letter-spacing:1px" id="goalLabel">ESCOLHA UM PROTOCOLO</span>
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 280 280">
+            <defs>
+              <linearGradient id="emberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#b51a1a"/>
+                <stop offset="60%" stop-color="#ff7a1a"/>
+                <stop offset="100%" stop-color="#f0a32a"/>
+              </linearGradient>
+            </defs>
+            <circle class="track" cx="140" cy="140" r="120"/>
+            <circle class="progress" id="ringProgress" cx="140" cy="140" r="120"
+              stroke-dasharray="753.98" stroke-dashoffset="753.98"/>
+          </svg>
+          <div class="ring-inner">
+            <div>
+              <div class="time-big" id="timeBig">00:00:00</div>
+              <div class="time-sub" id="timeSub">PRONTO PARA INICIAR</div>
+              <div class="stage-name" id="stageName">&nbsp;</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="start-meta">
+          <div>
+            <span>Início</span>
+            <b id="startLabel">—</b>
+          </div>
+          <div style="text-align:right">
+            <span>Próxima etapa</span>
+            <b id="nextStageLabel">—</b>
+          </div>
+        </div>
+
+        <div class="controls" id="controlsIdle">
+          <button class="btn primary" id="btnChooseProto">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="5" width="6" height="6" rx="1"/><rect x="14" y="5" width="6" height="6" rx="1"/><rect x="4" y="13" width="6" height="6" rx="1"/><rect x="14" y="13" width="6" height="6" rx="1"/></svg>
+            Escolher protocolo
+          </button>
+        </div>
+
+        <div class="controls" id="controlsRunning" style="display:none">
+          <button class="btn danger" id="btnStop">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            Encerrar jejum
+          </button>
+          <button class="btn ghost" id="btnEditStart">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>
+            Ajustar
+          </button>
+        </div>
+
+        <div class="notif-banner" id="notifBanner" style="display:none">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+          <span>Ative notificações para receber alertas de cada etapa</span>
+          <span class="b-act" id="notifBannerAct">Ativar</span>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3 id="lblSection2">Protocolos</h3>
+        <span class="link" id="lnkSeeGuide">Ver guia</span>
+      </div>
+      <div id="dynamicSection">
+        <!-- protocolos ou etapas, dependendo do estado -->
+      </div>
+    </section>
+
+    <!-- ====== HISTÓRICO ====== -->
+    <section class="view" id="view-history">
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <div class="lbl">Sequência</div>
+          <div class="val" id="statStreak">0</div>
+          <div class="sub">dias seguidos</div>
+        </div>
+        <div class="stat-card">
+          <div class="lbl">Total jejuns</div>
+          <div class="val" id="statTotal">0</div>
+          <div class="sub">finalizados</div>
+        </div>
+        <div class="stat-card">
+          <div class="lbl">Maior jejum</div>
+          <div class="val" id="statLongest">0h</div>
+          <div class="sub">recorde pessoal</div>
+        </div>
+        <div class="stat-card">
+          <div class="lbl">Média</div>
+          <div class="val" id="statAvg">0h</div>
+          <div class="sub">por jejum</div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3>Histórico</h3>
+        <span class="link" id="lnkClear">Limpar</span>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <!-- ====== GUIA ====== -->
+    <section class="view" id="view-guide">
+      <div class="guide-intro">
+        <h2>Filosofia Carnívora</h2>
+        <p>Uma abordagem ancestral: comer animal, respeitar o ciclo de jejum e dar ao corpo o que ele realmente reconhece. O jejum aqui é ferramenta de detox, queima de gordura e reconstrução metabólica.</p>
+      </div>
+
+      <div class="guide-list" id="guideList"></div>
+
+      <hr class="sep"/>
+      <p class="muted" style="font-size:11px;line-height:1.6;text-align:center;padding:0 6px 6px">
+        Este aplicativo é informativo. Consulte um profissional de saúde antes de iniciar jejuns prolongados, especialmente se você tem condições médicas, está grávida ou faz uso de medicamentos.
+      </p>
+    </section>
+
+  </div>
+
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <button class="nav-btn active" data-view="timer">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+        Jejum
+      </button>
+      <button class="nav-btn" data-view="history">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><polyline points="3 4 3 10 9 10"/><path d="M12 7v5l3 2"/></svg>
+        Histórico
+      </button>
+      <button class="nav-btn" data-view="guide">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M4 4v12"/><path d="M8 8h8"/><path d="M8 12h6"/></svg>
+        Guia
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- ===== Modal: Lista de protocolos ===== -->
+<div class="modal-back" id="modalProtocols">
+  <div class="modal">
+    <h3>Escolha um protocolo</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 14px">Toque em um card para ver os detalhes e iniciar.</p>
+    <div class="proto-grid" id="modalProtoGrid"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnCloseProtoModal">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Detalhe de protocolo ===== -->
+<div class="modal-back" id="modalProtoDetail">
+  <div class="modal" id="protoDetailContent"></div>
+</div>
+
+<!-- ===== Modal: Personalizado / Retroativo / Ajustar ===== -->
+<div class="modal-back" id="modalCustom">
+  <div class="modal">
+    <h3 id="customTitle">Jejum personalizado</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 10px" id="customSub">Defina quando começou (ou começa) e a duração da meta.</p>
+
+    <label>Início (deixe agora ou escolha uma data passada)</label>
+    <input type="datetime-local" id="datetimeInput" />
+
+    <label>Atalhos retroativos</label>
+    <div class="quick-options" id="quickOptions">
+      <button data-hours="0">Agora</button>
+      <button data-hours="6">−6h</button>
+      <button data-hours="12">−12h</button>
+      <button data-hours="16">−16h</button>
+      <button data-hours="19">−19h</button>
+      <button data-hours="24">−24h</button>
+    </div>
+
+    <label>Meta de jejum (horas)</label>
+    <div class="quick-options" id="goalOptions">
+      <button data-goal="14">14h</button>
+      <button data-goal="16">16h</button>
+      <button data-goal="18">18h</button>
+      <button data-goal="20">20h</button>
+      <button data-goal="24">24h</button>
+      <button data-goal="36">36h</button>
+      <button data-goal="48">48h</button>
+      <button data-goal="60">60h</button>
+      <button data-goal="72">72h</button>
+    </div>
+
+    <label>Ou digite outra meta</label>
+    <input type="number" min="1" max="240" step="1" id="goalInput" placeholder="ex: 30" />
+
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnCancelCustom">Cancelar</button>
+      <button class="btn primary" id="btnConfirmCustom">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================
+   DADOS: ETAPAS FISIOLÓGICAS DO JEJUM
+   ============================================ */
+const STAGES = [
+  { h:0,  name:"Digestão",              short:"Anabólico",  desc:"Corpo absorvendo nutrientes. Insulina ainda elevada.", icon:"🥩" },
+  { h:4,  name:"Pós-absortivo",         short:"Glicose",    desc:"Glicose do sangue cai. Corpo começa a usar reservas de glicogênio.", icon:"⚡" },
+  { h:12, name:"Glicogênio depletado",  short:"Transição",  desc:"Reservas hepáticas se esgotam. Início da lipólise — gordura entra em cena.", icon:"🔥" },
+  { h:16, name:"Cetose leve",           short:"Cetose leve",desc:"Fígado produz cetonas. Clareza mental e queima de gordura ativa.", icon:"✨" },
+  { h:24, name:"Cetose profunda",       short:"Cetose",     desc:"Cetonas elevadas. Autofagia inicial — limpeza celular começa.", icon:"🧬" },
+  { h:36, name:"Autofagia",             short:"Autofagia",  desc:"Reciclagem de proteínas defeituosas. Redução de inflamação sistêmica.", icon:"♻️" },
+  { h:48, name:"Autofagia profunda",    short:"Detox",      desc:"Hormônio do crescimento (HGH) sobe. Detox e reparo intensos.", icon:"🛡️" },
+  { h:72, name:"Reset imunológico",     short:"Reset",      desc:"Renovação de células-tronco e do sistema imunológico. Estado de regeneração.", icon:"🦁" },
+];
+
+/* ============================================
+   DADOS: PROTOCOLOS DE JEJUM
+   ============================================ */
+const PROTOCOLS = [
+  {
+    id:"16", icon:"🌅", name:"16:8", short:"Intermitente", hours:16, diff:"Iniciante", diffCls:"",
+    tagline:"Porta de entrada do jejum intermitente. 16h jejuando, 8h de janela alimentar.",
+    purpose:"Adaptar o corpo a usar gordura como combustível, regular insulina e estabilizar o apetite. Pode ser feito todos os dias sem sobrecarga.",
+    benefits:[
+      "Reduz picos de insulina diários",
+      "Inicia queima de gordura no fim do período",
+      "Melhora foco e energia da manhã",
+      "Sustentável a longo prazo",
+    ],
+    forWho:"Iniciantes em jejum, quem quer fazer todos os dias e busca uma mudança simples na rotina.",
+  },
+  {
+    id:"18", icon:"🔥", name:"18:6", short:"Intermitente +", hours:18, diff:"Intermediário", diffCls:"med",
+    tagline:"Janela menor, cetose mais consistente. 18h jejuando, 6h para comer.",
+    purpose:"Aumentar a queima de gordura e entrar em cetose leve com regularidade, ainda mantendo a prática diária viável.",
+    benefits:[
+      "Cetose leve quase diária",
+      "Maior autofagia inicial",
+      "Acelera perda de gordura comparado ao 16:8",
+      "Combina muito bem com carnívora",
+    ],
+    forWho:"Quem já adaptou ao 16:8 e quer resultados mais consistentes sem partir para jejuns longos.",
+  },
+  {
+    id:"omad", icon:"🥩", name:"OMAD", short:"Uma refeição/dia", hours:22, diff:"Intermediário", diffCls:"med",
+    tagline:"Uma única refeição farta por dia (~22h de jejum). Simplicidade máxima.",
+    purpose:"Manter cetose constante, simplificar a alimentação e maximizar a queima de gordura no dia a dia.",
+    benefits:[
+      "Cetose ativa todos os dias",
+      "Rotina simples — uma refeição, uma decisão",
+      "Sinergia perfeita com carnívora (carne gorda farta)",
+      "Excelente para emagrecimento sustentável",
+    ],
+    forWho:"Adaptados ao jejum, fãs da carnívora, quem busca máxima eficiência sem complicação.",
+  },
+  {
+    id:"24", icon:"☀️", name:"24h", short:"Eat Stop Eat", hours:24, diff:"Intermediário", diffCls:"med",
+    tagline:"Um dia completo sem comer — do jantar de hoje ao jantar de amanhã.",
+    purpose:"Acionar autofagia (reciclagem celular), dar descanso total ao sistema digestivo e quebrar platôs de emagrecimento.",
+    benefits:[
+      "Cetose profunda",
+      "Autofagia inicial ativa",
+      "Pico de hormônio do crescimento (HGH)",
+      "Excelente para quebrar resistência à insulina",
+    ],
+    forWho:"Quem já faz 16:8/18:6 com tranquilidade. Recomendado 1–2x por semana, não todo dia.",
+  },
+  {
+    id:"36", icon:"🌑", name:"36h", short:"Monk Fast", hours:36, diff:"Avançado", diffCls:"adv",
+    tagline:"Pula um dia inteiro — jantar de hoje, dia todo, café de depois de amanhã.",
+    purpose:"Aprofundar autofagia, queimar gordura visceral (a perigosa, em volta dos órgãos) e fazer reset metabólico semanal.",
+    benefits:[
+      "Autofagia intensa e prolongada",
+      "Queima profunda de gordura visceral",
+      "Melhora marcante da sensibilidade à insulina",
+      "Reset hormonal — leptina, grelina, HGH",
+    ],
+    forWho:"Praticantes experientes. Fundamental hidratação e eletrólitos (sal, magnésio, caldo de ossos).",
+  },
+  {
+    id:"48", icon:"⚡", name:"48h", short:"Detox profundo", hours:48, diff:"Avançado", diffCls:"adv",
+    tagline:"Dois dias completos de jejum. Aqui a mágica fisiológica acontece.",
+    purpose:"Detox profundo, reparo celular intenso e quebra de resistência à insulina mais severa.",
+    benefits:[
+      "Pico forte de hormônio do crescimento",
+      "Autofagia profunda — renovação celular",
+      "Redução marcante de inflamação sistêmica",
+      "Clareza mental impressionante após o 2º dia",
+    ],
+    forWho:"Quem já tolera bem 24–36h. Atenção redobrada com eletrólitos para evitar tontura e cãibras.",
+  },
+  {
+    id:"72", icon:"🦁", name:"72h", short:"Reset imunológico", hours:72, diff:"Avançado+", diffCls:"adv",
+    tagline:"Três dias inteiros — protocolo de renovação completa do organismo.",
+    purpose:"Reset profundo do sistema imunológico e renovação celular ampla. Indicado para casos avançados de detox ou de condições crônicas.",
+    benefits:[
+      "Regeneração de células-tronco (estudos USC)",
+      "Reset do sistema imunológico",
+      "Redução drástica de marcadores inflamatórios",
+      "Limpeza profunda — autofagia em todo o corpo",
+    ],
+    forWho:"Apenas para praticantes muito experientes. Idealmente com acompanhamento profissional na primeira vez.",
+  },
+  {
+    id:"custom", icon:"⚙️", name:"Personalizado", short:"Defina sua meta", hours:null, diff:"Variável", diffCls:"",
+    tagline:"Escolha qualquer duração (e até a data de início, se for retroativo).",
+    purpose:"Para quando você quer ajustar a meta para qualquer duração — 14h, 30h, 60h, o que fizer sentido para o seu corpo naquele dia.",
+    benefits:[
+      "Liberdade total de configuração",
+      "Suporte a início retroativo (ex: começou ontem às 19h)",
+      "Útil para protocolos específicos",
+      "Adaptável ao seu momento",
+    ],
+    forWho:"Quem já entende seu corpo e quer flexibilidade total.",
+  },
+];
+
+/* ============================================
+   ESTADO
+   ============================================ */
+const STORAGE_KEY = "carnivoro_jejum_v2";
+const CIRCUMFERENCE = 2 * Math.PI * 120;
+
+const state = {
+  start: null,
+  goal:  16,
+  protoId: null,
+  notifEnabled: false,
+  history: [],
+};
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw){
+      // tentar migrar de v1
+      const old = localStorage.getItem("carnivoro_jejum_v1");
+      if(old){
+        const d = JSON.parse(old);
+        state.start = d.start || null;
+        state.goal  = d.goal  || 16;
+        state.history = Array.isArray(d.history) ? d.history : [];
+        save();
+        return;
+      }
+      return;
+    }
+    const d = JSON.parse(raw);
+    state.start = d.start || null;
+    state.goal  = d.goal  || 16;
+    state.protoId = d.protoId || null;
+    state.notifEnabled = !!d.notifEnabled;
+    state.history = Array.isArray(d.history) ? d.history : [];
+  }catch(e){}
+}
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/* ============================================
+   UTIL
+   ============================================ */
+function pad(n){return String(n).padStart(2,"0")}
+function fmtDuration(ms){
+  if(ms < 0) ms = 0;
+  const s = Math.floor(ms/1000);
+  const h = Math.floor(s/3600);
+  const m = Math.floor((s%3600)/60);
+  const sec = s%60;
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+function fmtHoursShort(ms){
+  const h = ms/3600000;
+  if(h < 1) return Math.round(h*60)+"min";
+  if(h < 10) return h.toFixed(1).replace(".",",")+"h";
+  return Math.round(h)+"h";
+}
+function fmtDate(ts){
+  const d = new Date(ts);
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function currentStage(hours){
+  let cur = STAGES[0], next = null;
+  for(let i=0;i<STAGES.length;i++){
+    if(hours >= STAGES[i].h){ cur = STAGES[i]; next = STAGES[i+1] || null; }
+  }
+  return {cur, next};
+}
+
+/* ============================================
+   RENDER: TIMER
+   ============================================ */
+function renderTimer(){
+  const running = !!state.start;
+  document.getElementById("controlsIdle").style.display    = running ? "none" : "flex";
+  document.getElementById("controlsRunning").style.display = running ? "flex" : "none";
+
+  const proto = PROTOCOLS.find(p => p.id === state.protoId);
+  document.getElementById("goalLabel").textContent = running
+    ? (proto ? `${proto.name} · META ${state.goal}H` : `META ${state.goal}H`)
+    : "ESCOLHA UM PROTOCOLO";
+
+  // notif banner: mostra se jejum rodando e notif desativada
+  const supported = ("Notification" in window);
+  const notifBanner = document.getElementById("notifBanner");
+  if(running && supported && Notification.permission !== "granted"){
+    notifBanner.style.display = "flex";
+  } else {
+    notifBanner.style.display = "none";
+  }
+  // ícone topo
+  const btnNotif = document.getElementById("btnNotif");
+  if(supported && Notification.permission === "granted"){
+    btnNotif.classList.add("notif-on");
+    btnNotif.classList.remove("has-badge");
+  } else if(supported && Notification.permission === "default"){
+    btnNotif.classList.remove("notif-on");
+    btnNotif.classList.add("has-badge");
+  } else {
+    btnNotif.classList.remove("notif-on","has-badge");
+  }
+
+  // section dinâmica
+  document.getElementById("lblSection2").textContent = running ? "Etapas do jejum" : "Protocolos";
+
+  if(!running){
+    document.getElementById("timeBig").textContent  = "00:00:00";
+    document.getElementById("timeSub").textContent  = "PRONTO PARA INICIAR";
+    document.getElementById("stageName").innerHTML  = "&nbsp;";
+    document.getElementById("stagePill").className  = "stage-pill idle";
+    document.getElementById("stagePillText").textContent = "Sem jejum ativo";
+    document.getElementById("startLabel").textContent = "—";
+    document.getElementById("nextStageLabel").textContent = "—";
+    document.getElementById("ringProgress").setAttribute("stroke-dashoffset", CIRCUMFERENCE);
+    renderProtocolsGrid("dynamicSection");
+    return;
+  }
+
+  const elapsedMs = Date.now() - state.start;
+  const hours = elapsedMs / 3600000;
+  const {cur, next} = currentStage(hours);
+
+  document.getElementById("timeBig").textContent = fmtDuration(elapsedMs);
+  document.getElementById("timeSub").textContent = "EM JEJUM";
+  document.getElementById("stageName").textContent = cur.icon + "  " + cur.name;
+  document.getElementById("stagePill").className = "stage-pill";
+  document.getElementById("stagePillText").textContent = cur.short;
+  document.getElementById("startLabel").textContent = fmtDate(state.start);
+
+  if(next){
+    const remH = next.h - hours;
+    document.getElementById("nextStageLabel").textContent =
+      next.short + " · em " + (remH < 1 ? Math.round(remH*60)+"min" : remH.toFixed(1).replace(".",",")+"h");
+  }else{
+    document.getElementById("nextStageLabel").textContent = "Etapa máxima";
+  }
+
+  const pct = Math.min(1, hours / state.goal);
+  document.getElementById("ringProgress").setAttribute("stroke-dashoffset", CIRCUMFERENCE * (1 - pct));
+
+  renderStagesList("dynamicSection", hours);
+}
+
+function renderStagesList(targetId, hours){
+  const wrap = document.getElementById(targetId);
+  wrap.className = "stages";
+  wrap.innerHTML = "";
+  STAGES.forEach((s, i) => {
+    const nextH = STAGES[i+1] ? STAGES[i+1].h : null;
+    const active = hours >= s.h && (nextH === null || hours < nextH);
+    const done   = nextH !== null && hours >= nextH;
+    const el = document.createElement("div");
+    el.className = "stage" + (active ? " active" : "") + (done ? " done" : "");
+    el.innerHTML = `
+      <div class="num">${s.icon}</div>
+      <div>
+        <h4>${s.name}</h4>
+        <p>${s.desc}</p>
+      </div>
+      <div class="hours">${s.h}H${nextH ? "–"+nextH+"H" : "+"}</div>
+    `;
+    wrap.appendChild(el);
+  });
+}
+
+function renderProtocolsGrid(targetId){
+  const wrap = document.getElementById(targetId);
+  wrap.className = "proto-grid";
+  wrap.innerHTML = "";
+  PROTOCOLS.forEach(p => {
+    const card = document.createElement("button");
+    card.className = "proto-card " + (p.diffCls||"") + (p.id==="custom" ? " custom" : "");
+    card.innerHTML = `
+      <div class="pic">
+        <span class="ic">${p.icon}</span>
+        <span class="diff">${p.diff}</span>
+      </div>
+      <div class="name">${p.name}</div>
+      <div class="sub">${p.short}${p.hours ? " · "+p.hours+"h" : ""}</div>
+      <div class="tag">${p.tagline}</div>
+    `;
+    card.addEventListener("click", () => openProtoDetail(p.id));
+    wrap.appendChild(card);
+  });
+}
+
+/* ============================================
+   RENDER: HISTÓRICO
+   ============================================ */
+function renderHistory(){
+  const list = document.getElementById("historyList");
+  const hist = [...state.history].sort((a,b) => b.end - a.end);
+
+  const total = hist.length;
+  const longestMs = hist.reduce((a,h) => Math.max(a, h.durationMs), 0);
+  const avgMs = total ? hist.reduce((a,h) => a+h.durationMs, 0) / total : 0;
+  document.getElementById("statTotal").textContent  = total;
+  document.getElementById("statLongest").textContent = total ? fmtHoursShort(longestMs) : "0h";
+  document.getElementById("statAvg").textContent    = total ? fmtHoursShort(avgMs) : "0h";
+  document.getElementById("statStreak").textContent = computeStreak();
+
+  if(!hist.length){
+    list.innerHTML = `<div class="empty">Nenhum jejum registrado ainda.<br/>Inicie seu primeiro pela aba <b>Jejum</b>.</div>`;
+    return;
+  }
+  list.innerHTML = "";
+  hist.forEach(h => {
+    const dur = fmtHoursShort(h.durationMs);
+    const item = document.createElement("div");
+    item.className = "history-item";
+    const reached = h.reached ? h.reached.name : "—";
+    const pct = Math.min(1, (h.durationMs/3600000) / 48);
+    const protoName = h.protoName ? (h.protoName + " · ") : "";
+    item.innerHTML = `
+      <div>
+        <div class="date">${protoName}${fmtDate(h.start)} → ${fmtDate(h.end)}</div>
+        <div class="dur">${dur}</div>
+      </div>
+      <div class="reached">${reached}</div>
+      <div class="bar"><div style="width:${(pct*100).toFixed(1)}%"></div></div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function computeStreak(){
+  if(!state.history.length) return 0;
+  const days = new Set(state.history.map(h => {
+    const d = new Date(h.end);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  }));
+  let streak = 0;
+  let cur = new Date();
+  while(true){
+    const key = `${cur.getFullYear()}-${cur.getMonth()}-${cur.getDate()}`;
+    if(days.has(key)){ streak++; cur.setDate(cur.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+/* ============================================
+   GUIA
+   ============================================ */
+const GUIDE = [
+  {
+    icon:"🍶", title:"Vinagre de maçã antes do jejum",
+    sub:"Estabiliza glicose e ajuda a entrar em cetose mais rápido",
+    body:`
+      <p>Tomar <b>1 colher de sopa de vinagre de maçã</b> diluído em um copo de água morna antes do jejum ajuda a:</p>
+      <ul>
+        <li>Reduzir o pico de insulina pós-refeição</li>
+        <li>Acelerar o esvaziamento das reservas de glicogênio</li>
+        <li>Melhorar a sensibilidade à insulina</li>
+        <li>Suavizar a fome nas primeiras horas</li>
+      </ul>
+      <p><span class="tag">Dica</span> Durante o jejum, pequenas doses (1 colher de chá em água) podem cortar a fome sem quebrar o estado fastado.</p>
+    `
+  },
+  {
+    icon:"🥒", title:"Potássio: pepino japonês e eletrólitos",
+    sub:"Evita cãibras, fadiga e dor de cabeça do jejum",
+    body:`
+      <p>A queda de insulina aumenta a excreção de sódio e potássio. Reposição é essencial em jejuns longos.</p>
+      <ul>
+        <li><b>Pepino japonês</b> — rico em potássio e água; bom para mastigar (na carnívora estrita é opcional)</li>
+        <li><b>Sal rosa do Himalaia</b> — uma pitada na água, 1–3x ao dia</li>
+        <li><b>Caldo de ossos</b> — sódio, potássio e gelatina, sem quebrar a cetose</li>
+        <li><b>Magnésio</b> — bisglicinato à noite previne cãibras</li>
+      </ul>
+      <p><span class="tag">Atenção</span> Tontura, palpitação ou cãibra normalmente indicam falta de eletrólitos, não falta de comida.</p>
+    `
+  },
+  {
+    icon:"🥩", title:"Dieta carnívora: o básico",
+    sub:"O que comer (e o que evitar) na janela alimentar",
+    body:`
+      <p>A carnívora se baseia em <b>alimentos de origem animal</b>, alta densidade nutricional e zero antinutrientes vegetais.</p>
+      <p><b>Pilares:</b></p>
+      <ul>
+        <li>Carne vermelha gorda (picanha, costela, fraldinha) — base da dieta</li>
+        <li>Ovos caipiras — proteína completa</li>
+        <li>Manteiga, banha, sebo bovino — gorduras saturadas naturais</li>
+        <li>Vísceras (fígado, coração) — micronutrientes</li>
+        <li>Peixes gordurosos e frutos do mar</li>
+      </ul>
+      <p><b>Evitar:</b> grãos, açúcar, óleos vegetais, ultraprocessados e, em geral, vegetais (especialmente no período de adaptação).</p>
+      <p><span class="tag">Filosofia</span> Coma quando tem fome real, pare quando estiver satisfeito. Sem contar calorias.</p>
+    `
+  },
+  {
+    icon:"🌅", title:"Como quebrar o jejum",
+    sub:"A primeira refeição importa mais que o jejum em si",
+    body:`
+      <p>Quebrar bem o jejum evita pico de insulina e desconforto digestivo:</p>
+      <ul>
+        <li>Comece com <b>caldo de ossos</b> morno (10–15 min antes)</li>
+        <li>Depois <b>ovos</b> ou <b>carne moída</b> com gordura</li>
+        <li>Mastigue muito, coma devagar</li>
+        <li>Evite carboidratos, açúcar e líquidos gelados na primeira refeição</li>
+        <li>Após 30 min, refeição principal de carne gorda</li>
+      </ul>
+      <p><span class="tag">Regra</span> Quanto mais longo o jejum, mais leve deve ser a primeira mordida.</p>
+    `
+  },
+  {
+    icon:"💧", title:"O que pode beber durante o jejum",
+    sub:"Mantém o estado fastado e a cetose",
+    body:`
+      <ul>
+        <li>Água — à vontade</li>
+        <li>Água com sal e gotas de limão (eletrólitos)</li>
+        <li>Café preto puro, sem açúcar nem leite</li>
+        <li>Chás (preto, verde, ervas) sem adoçar</li>
+        <li>Caldo de ossos puro — em jejuns longos</li>
+      </ul>
+      <p><b>Quebra o jejum:</b> qualquer caloria significativa, leite, suco, refrigerante diet (em alguns casos), chiclete adoçado.</p>
+    `
+  },
+  {
+    icon:"⏱️", title:"Protocolos comuns",
+    sub:"Do iniciante ao avançado",
+    body:`
+      <p><span class="tag">16:8</span> 16h jejum / 8h janela. Porta de entrada — ótimo para iniciantes.</p>
+      <p><span class="tag">OMAD</span> Uma refeição por dia (~22–23h jejum). Excelente sinergia com carnívora.</p>
+      <p><span class="tag">36h</span> Pula um dia inteiro. Autofagia significativa.</p>
+      <p><span class="tag">48–72h</span> Detox profundo, reset imunológico. Faça com acompanhamento se for novo.</p>
+      <p><span class="tag">Regra</span> Frequência consistente vale mais que jejuns muito longos esporádicos.</p>
+    `
+  },
+  {
+    icon:"⚠️", title:"Quando NÃO jejuar",
+    sub:"Saúde acima de qualquer protocolo",
+    body:`
+      <ul>
+        <li>Gravidez ou amamentação</li>
+        <li>Histórico de transtornos alimentares</li>
+        <li>Crianças e adolescentes em crescimento</li>
+        <li>Diabéticos tipo 1 ou em uso de insulina sem orientação médica</li>
+        <li>Pessoas muito abaixo do peso</li>
+        <li>Em uso de medicamentos contínuos — consultar antes</li>
+      </ul>
+    `
+  },
+];
+
+function renderGuide(){
+  const wrap = document.getElementById("guideList");
+  wrap.innerHTML = "";
+  GUIDE.forEach(g => {
+    const card = document.createElement("div");
+    card.className = "guide-card";
+    card.innerHTML = `
+      <div class="guide-head">
+        <div class="guide-icon">${g.icon}</div>
+        <div style="min-width:0">
+          <h4>${g.title}</h4>
+          <p>${g.sub}</p>
+        </div>
+        <div class="guide-toggle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+      <div class="guide-body">${g.body}</div>
+    `;
+    card.querySelector(".guide-head").addEventListener("click", () => card.classList.toggle("open"));
+    wrap.appendChild(card);
+  });
+}
+
+/* ============================================
+   PROTOCOLO: detalhe + iniciar
+   ============================================ */
+let selectedProto = null;
+
+function openProtocolsModal(){
+  const wrap = document.getElementById("modalProtoGrid");
+  wrap.innerHTML = "";
+  PROTOCOLS.forEach(p => {
+    const card = document.createElement("button");
+    card.className = "proto-card " + (p.diffCls||"") + (p.id==="custom" ? " custom" : "");
+    card.innerHTML = `
+      <div class="pic">
+        <span class="ic">${p.icon}</span>
+        <span class="diff">${p.diff}</span>
+      </div>
+      <div class="name">${p.name}</div>
+      <div class="sub">${p.short}${p.hours ? " · "+p.hours+"h" : ""}</div>
+      <div class="tag">${p.tagline}</div>
+    `;
+    card.addEventListener("click", () => {
+      closeModal("modalProtocols");
+      openProtoDetail(p.id);
+    });
+    wrap.appendChild(card);
+  });
+  openModal("modalProtocols");
+}
+
+function openProtoDetail(id){
+  const p = PROTOCOLS.find(x => x.id === id);
+  if(!p) return;
+  selectedProto = p;
+
+  if(p.id === "custom"){
+    openCustomModal("custom");
+    return;
+  }
+
+  const el = document.getElementById("protoDetailContent");
+  el.innerHTML = `
+    <div class="pd-head">
+      <div class="pd-icon">${p.icon}</div>
+      <div style="min-width:0">
+        <div class="pd-name">${p.name}</div>
+        <div class="pd-sub">${p.short}</div>
+      </div>
+      <div class="pd-hours">${p.hours}H</div>
+    </div>
+    <p class="pd-tagline">${p.tagline}</p>
+
+    <div class="pd-section">
+      <h4>Finalidade</h4>
+      <p>${p.purpose}</p>
+    </div>
+
+    <div class="pd-section">
+      <h4>Benefícios</h4>
+      <ul>${p.benefits.map(b => `<li>${b}</li>`).join("")}</ul>
+    </div>
+
+    <div class="pd-section">
+      <h4>Para quem</h4>
+      <p>${p.forWho}</p>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnPdRetro">Retroativo</button>
+      <button class="btn primary" id="btnPdStart">Iniciar agora</button>
+    </div>
+    <button class="btn ghost" id="btnPdClose" style="margin-top:10px">Fechar</button>
+  `;
+  openModal("modalProtoDetail");
+  document.getElementById("btnPdStart").addEventListener("click", () => startProtocol(p, Date.now()));
+  document.getElementById("btnPdRetro").addEventListener("click", () => {
+    closeModal("modalProtoDetail");
+    openCustomModal("retro", p);
+  });
+  document.getElementById("btnPdClose").addEventListener("click", () => closeModal("modalProtoDetail"));
+}
+
+async function startProtocol(proto, startTs){
+  state.start = startTs;
+  state.goal = proto.hours || state.goal;
+  state.protoId = proto.id;
+  save();
+  renderTimer();
+  closeAllModals();
+  // pede notificação ao iniciar (uma vez)
+  await ensureNotifPermission();
+  scheduleNotifications();
+}
+
+/* ============================================
+   MODAL personalizado / retroativo / ajustar
+   ============================================ */
+function openCustomModal(mode, proto){
+  const title = document.getElementById("customTitle");
+  const sub = document.getElementById("customSub");
+  if(mode === "custom"){
+    title.textContent = "Jejum personalizado";
+    sub.textContent = "Defina quando começou e a duração da meta.";
+  } else if(mode === "retro"){
+    title.textContent = `${proto.name} · Retroativo`;
+    sub.textContent = "Quando começou? Pode ser ontem ou qualquer momento passado.";
+  } else if(mode === "edit"){
+    title.textContent = "Ajustar jejum em andamento";
+    sub.textContent = "Mude o horário de início ou a meta.";
+  }
+  document.getElementById("modalCustom").dataset.mode = mode;
+  document.getElementById("modalCustom").dataset.protoId = proto ? proto.id : "";
+
+  const baseTs = (mode === "edit" && state.start) ? state.start : Date.now();
+  document.getElementById("datetimeInput").value = toLocalInput(baseTs);
+
+  const initialGoal = (mode === "edit") ? state.goal : (proto && proto.hours ? proto.hours : 16);
+  document.querySelectorAll("#goalOptions button").forEach(b => {
+    b.classList.toggle("active", Number(b.dataset.goal) === initialGoal);
+  });
+  document.getElementById("goalInput").value = "";
+  document.querySelectorAll("#quickOptions button").forEach(b => b.classList.remove("active"));
+  openModal("modalCustom");
+}
+
+document.getElementById("quickOptions").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  document.querySelectorAll("#quickOptions button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  const h = Number(b.dataset.hours);
+  document.getElementById("datetimeInput").value = toLocalInput(Date.now() - h*3600000);
+});
+
+document.getElementById("goalOptions").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  document.querySelectorAll("#goalOptions button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  document.getElementById("goalInput").value = "";
+});
+
+document.getElementById("goalInput").addEventListener("input", () => {
+  document.querySelectorAll("#goalOptions button").forEach(x => x.classList.remove("active"));
+});
+
+document.getElementById("btnCancelCustom").addEventListener("click", () => closeModal("modalCustom"));
+document.getElementById("btnConfirmCustom").addEventListener("click", async () => {
+  const ts = fromLocalInput(document.getElementById("datetimeInput").value);
+  if(!ts || ts > Date.now()){
+    alert("Escolha uma data/hora válida (não pode ser no futuro).");
+    return;
+  }
+  // goal
+  let goal = null;
+  const goalActive = document.querySelector("#goalOptions button.active");
+  const goalTyped = Number(document.getElementById("goalInput").value);
+  if(goalTyped && goalTyped > 0 && goalTyped <= 240) goal = goalTyped;
+  else if(goalActive) goal = Number(goalActive.dataset.goal);
+  if(!goal){ alert("Defina uma meta de horas."); return; }
+
+  const mode = document.getElementById("modalCustom").dataset.mode;
+  const protoId = document.getElementById("modalCustom").dataset.protoId;
+
+  state.start = ts;
+  state.goal = goal;
+  if(mode === "custom"){
+    state.protoId = "custom";
+  } else if(mode === "retro" && protoId){
+    state.protoId = protoId;
+  }
+  save();
+  renderTimer();
+  closeAllModals();
+  await ensureNotifPermission();
+  scheduleNotifications();
+});
+
+function toLocalInput(ts){
+  const d = new Date(ts);
+  const tz = d.getTimezoneOffset();
+  const local = new Date(ts - tz*60000);
+  return local.toISOString().slice(0,16);
+}
+function fromLocalInput(str){ if(!str) return null; return new Date(str).getTime(); }
+
+/* ============================================
+   MODAL helpers
+   ============================================ */
+function openModal(id){ document.getElementById(id).classList.add("open"); }
+function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+function closeAllModals(){ document.querySelectorAll(".modal-back").forEach(m => m.classList.remove("open")); }
+document.querySelectorAll(".modal-back").forEach(mb => {
+  mb.addEventListener("click", e => { if(e.target === mb) closeModal(mb.id); });
+});
+
+document.getElementById("btnCloseProtoModal").addEventListener("click", () => closeModal("modalProtocols"));
+
+/* ============================================
+   NOTIFICAÇÕES
+   ============================================ */
+let swReg = null;
+const localTimers = [];
+
+async function registerSW(){
+  if("serviceWorker" in navigator){
+    try{
+      swReg = await navigator.serviceWorker.register("sw.js");
+    }catch(e){ console.warn("SW falhou:", e); }
+  }
+}
+
+async function ensureNotifPermission(){
+  if(!("Notification" in window)){
+    return false;
+  }
+  if(Notification.permission === "granted"){ state.notifEnabled = true; save(); renderTimer(); return true; }
+  if(Notification.permission === "denied"){ state.notifEnabled = false; save(); renderTimer(); return false; }
+  try{
+    const p = await Notification.requestPermission();
+    state.notifEnabled = (p === "granted");
+    save(); renderTimer();
+    if(p === "granted"){
+      showNotification("Notificações ativadas 🔔", "Você receberá alertas quando entrar em cada etapa do jejum.");
+    }
+    return p === "granted";
+  }catch(e){ return false; }
+}
+
+function clearLocalTimers(){
+  localTimers.forEach(id => clearTimeout(id));
+  localTimers.length = 0;
+}
+
+function scheduleNotifications(){
+  clearLocalTimers();
+  if(!state.start) return;
+  if(!("Notification" in window) || Notification.permission !== "granted") return;
+
+  const items = [];
+  const now = Date.now();
+  const elapsedH = (now - state.start) / 3600000;
+
+  STAGES.forEach((s, i) => {
+    if(s.h === 0) return; // não notifica "Digestão"
+    if(s.h <= elapsedH) return;
+    const at = state.start + s.h * 3600000;
+    items.push({
+      at,
+      tag: "stage-"+s.h,
+      title: `${s.icon} Etapa: ${s.name}`,
+      body: `${s.h}h em jejum — ${s.desc}`,
+    });
+  });
+  // meta
+  if(state.goal && state.goal*3600000 > now - state.start){
+    const at = state.start + state.goal * 3600000;
+    items.push({
+      at,
+      tag: "goal",
+      title: "🦁 Meta atingida!",
+      body: `${state.goal}h de jejum completas. Você já pode quebrar quando quiser.`,
+    });
+  }
+
+  // agenda no SW (background curto) E localmente (foreground)
+  if(swReg && swReg.active){
+    swReg.active.postMessage({ type:"schedule", items });
+  } else if(navigator.serviceWorker && navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(reg => reg.active && reg.active.postMessage({ type:"schedule", items }));
+  }
+  items.forEach(it => {
+    const delay = it.at - Date.now();
+    if(delay <= 0) return;
+    const id = setTimeout(() => showNotification(it.title, it.body, it.tag), delay);
+    localTimers.push(id);
+  });
+}
+
+function showNotification(title, body, tag){
+  if(!("Notification" in window) || Notification.permission !== "granted") return;
+  if(swReg && swReg.active){
+    swReg.active.postMessage({ type:"show", title, body, tag: tag || "jejum" });
+  } else if(navigator.serviceWorker && navigator.serviceWorker.controller){
+    navigator.serviceWorker.controller.postMessage({ type:"show", title, body, tag: tag || "jejum" });
+  } else {
+    try{ new Notification(title, { body, icon:"icon-192.png", tag: tag || "jejum" }); }catch(e){}
+  }
+}
+
+function clearAllNotifications(){
+  clearLocalTimers();
+  if(swReg && swReg.active) swReg.active.postMessage({ type:"clear" });
+}
+
+/* ============================================
+   AÇÕES TIMER
+   ============================================ */
+function stopFasting(){
+  if(!state.start) return;
+  const end = Date.now();
+  const durationMs = end - state.start;
+  if(durationMs < 60000){
+    if(!confirm("Jejum com menos de 1 minuto. Encerrar mesmo assim?")) return;
+  }
+  const hours = durationMs/3600000;
+  const {cur} = currentStage(hours);
+  const proto = PROTOCOLS.find(p => p.id === state.protoId);
+  state.history.push({
+    start: state.start, end, durationMs,
+    goal: state.goal,
+    protoId: state.protoId,
+    protoName: proto ? proto.name : null,
+    reached: { name: cur.name, h: cur.h },
+  });
+  state.start = null;
+  state.protoId = null;
+  save();
+  clearAllNotifications();
+  renderTimer(); renderHistory();
+  alert(`Jejum encerrado — ${fmtHoursShort(durationMs)}. Etapa alcançada: ${cur.name}.`);
+}
+
+/* ============================================
+   NAVEGAÇÃO
+   ============================================ */
+function switchView(name){
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-"+name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if(name === "history") renderHistory();
+}
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+document.getElementById("lnkSeeGuide").addEventListener("click", () => switchView("guide"));
+document.getElementById("btnGuiaTop").addEventListener("click", () => switchView("guide"));
+
+document.getElementById("btnChooseProto").addEventListener("click", openProtocolsModal);
+document.getElementById("btnEditStart").addEventListener("click", () => {
+  const proto = PROTOCOLS.find(p => p.id === state.protoId);
+  openCustomModal("edit", proto || null);
+});
+document.getElementById("btnStop").addEventListener("click", () => { if(confirm("Encerrar jejum agora?")) stopFasting(); });
+document.getElementById("lnkClear").addEventListener("click", () => {
+  if(!state.history.length) return;
+  if(confirm("Apagar todo o histórico?")){ state.history = []; save(); renderHistory(); }
+});
+
+document.getElementById("btnNotif").addEventListener("click", async () => {
+  if(!("Notification" in window)){
+    alert("Seu navegador não suporta notificações. No iPhone, é preciso instalar o app na tela de início (Compartilhar → Adicionar à Tela de Início) e abrir pelo ícone.");
+    return;
+  }
+  if(Notification.permission === "denied"){
+    alert("Notificações estão bloqueadas. Habilite manualmente nas configurações do navegador/sistema para este app.");
+    return;
+  }
+  const ok = await ensureNotifPermission();
+  if(ok && state.start) scheduleNotifications();
+});
+document.getElementById("notifBannerAct").addEventListener("click", async () => {
+  const ok = await ensureNotifPermission();
+  if(ok && state.start) scheduleNotifications();
+});
+
+/* ============================================
+   BOOT
+   ============================================ */
+load();
+renderGuide();
+renderHistory();
+renderTimer();
+registerSW().then(() => { if(state.start) scheduleNotifications(); });
+setInterval(() => { if(state.start) renderTimer(); }, 1000);
+
+// quando volta para a aba, reagenda (cobre o caso de timers antigos terem morrido)
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden && state.start) scheduleNotifications();
+});
+</script>
+</body>
+</html>

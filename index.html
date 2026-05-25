@@ -1,0 +1,74 @@
+# Carnívoro · Jejum — Instalação no iPhone
+
+Este é um PWA (Progressive Web App): roda como app nativo, com ícone na tela de início, tela cheia, funciona offline e envia notificações. Mas o iOS é mais exigente: para instalar e receber notificações, o app precisa ser servido por **HTTPS** — não funciona abrindo o arquivo direto do celular.
+
+Abaixo, três caminhos do mais rápido ao mais profissional.
+
+---
+
+## Opção 1 — Netlify Drop (60 segundos, recomendado para testar)
+
+1. No computador, abra a pasta `carnivoro-app` no Explorador de Arquivos.
+2. Acesse **https://app.netlify.com/drop** no navegador.
+3. **Arraste a pasta inteira** para a área indicada na página (sem precisar criar conta para teste rápido — para manter no ar mais de algumas horas, crie conta grátis).
+4. O Netlify devolve uma URL pública HTTPS, algo como `https://nome-aleatorio-12345.netlify.app`.
+5. Abra essa URL no **Safari do iPhone** (precisa ser Safari, não Chrome).
+6. Toque em **Compartilhar** (ícone do quadradinho com seta para cima) → **Adicionar à Tela de Início** → confirme.
+7. Pronto: o ícone "Carnívoro" aparece na tela de início. Abra por ele e use como app nativo.
+8. Para ativar notificações: dentro do app, toque no sino no canto superior direito → permita.
+
+> ⚠️ O iPhone exige iOS 16.4 ou superior para notificações em PWAs. Verifique em Ajustes → Geral → Sobre.
+
+---
+
+## Opção 2 — GitHub Pages (gratuito e permanente)
+
+1. Crie uma conta em https://github.com (se ainda não tiver).
+2. Crie um repositório público novo, por exemplo `carnivoro-jejum`.
+3. Faça upload de **todos os arquivos da pasta `carnivoro-app`** para o repositório (botão "Add file" → "Upload files").
+4. No repositório, vá em **Settings → Pages**.
+5. Em "Build and deployment", selecione **Source: Deploy from a branch**, branch `main` e pasta `/ (root)`. Salve.
+6. Em alguns segundos a URL aparece: `https://<seu-usuario>.github.io/carnivoro-jejum/`.
+7. Siga os passos 5–8 da Opção 1.
+
+Vantagem: fica no ar para sempre, gratuito, e você pode atualizar o app só editando os arquivos no GitHub.
+
+---
+
+## Opção 3 — Vercel (HTTPS + domínio próprio)
+
+1. Acesse https://vercel.com e crie conta com GitHub.
+2. Conecte o repositório do passo 2 acima (ou faça upload direto).
+3. Deploy automático — fica em `https://carnivoro-jejum.vercel.app` (ou domínio que você escolher).
+
+---
+
+## Notas sobre notificações no iPhone
+
+- O iOS só dispara notificações de PWA quando o app está **instalado pelo botão "Adicionar à Tela de Início"**. Aberto direto no Safari, não funciona.
+- Notificações **agendadas localmente** (como as deste app) funcionam de forma confiável quando o app está em primeiro plano ou logo após ser fechado. Para garantia 100% mesmo com o iPhone trancado por dias, seria necessário um servidor de push (Web Push API com VAPID). Posso implementar essa parte se você quiser que as notificações cheguem mesmo com o celular guardado por horas — me avise.
+- Se as notificações não aparecerem: vá em **Ajustes → Notificações → Carnívoro** e verifique se estão ativadas.
+
+---
+
+## Notas sobre instalação no Android
+
+No Android é ainda mais simples: abra a URL no Chrome → aparece um banner "Instalar app". Clique e pronto. Notificações funcionam imediatamente.
+
+---
+
+## Estrutura dos arquivos
+
+```
+carnivoro-app/
+├── index.html              ← app principal
+├── manifest.webmanifest    ← config PWA
+├── sw.js                   ← service worker (offline + notificações)
+├── icon-192.png            ← ícone padrão
+├── icon-512.png            ← ícone alta resolução
+├── icon-maskable-512.png   ← ícone adaptável (Android)
+├── apple-touch-icon.png    ← ícone iOS (180x180)
+└── COMO-INSTALAR-NO-IPHONE.md   ← este arquivo
+```
+
+Todos esses arquivos precisam ir juntos para o servidor (Netlify, GitHub Pages, etc.).
